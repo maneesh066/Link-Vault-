@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    container_name: linkvault_django_web
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - SECRET_KEY=django-insecure-docker-key-change-in-production
+      - DEBUG=False
+      - ALLOWED_HOSTS=*
+    volumes:
+      - sqlite_data:/app/db_data
+      - media_data:/app/media
+
+volumes:
+  sqlite_data:
+  media_data:
