@@ -1,0 +1,333 @@
+{% extends 'vault/base.html' %}
+{% load static %}
+
+{% block title %}Workspace Dashboard - LinkVault{% endblock %}
+
+{% block content %}
+<div class="workspace-grid">
+    <!-- Left Sidebar Window -->
+    <aside class="workspace-sidebar">
+        <!-- Quick Stats Overview -->
+        <div class="sidebar-section-title">Overview</div>
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}" class="nav-item {% if not selected_category %}active{% endif %}">
+                <div class="nav-item-left">
+                    <i class="fa-solid fa-layer-group" style="color: var(--accent-rose);"></i>
+                    <span>All Sections</span>
+                </div>
+                <span class="nav-badge">{{ stats.total_sections }}</span>
+            </a>
+            <div class="nav-item" style="cursor: default;">
+                <div class="nav-item-left">
+                    <i class="fa-solid fa-bookmark" style="color: var(--accent-emerald);"></i>
+                    <span>Total Bookmarks</span>
+                </div>
+                <span class="nav-badge">{{ stats.links }}</span>
+            </div>
+            <div class="nav-item" style="cursor: default;">
+                <div class="nav-item-left">
+                    <i class="fa-solid fa-note-sticky" style="color: var(--accent-amber);"></i>
+                    <span>Total Notes</span>
+                </div>
+                <span class="nav-badge">{{ stats.notes }}</span>
+            </div>
+            <div class="nav-item" style="cursor: default;">
+                <div class="nav-item-left">
+                    <i class="fa-solid fa-photo-film" style="color: var(--accent-cyan);"></i>
+                    <span>Total Media</span>
+                </div>
+                <span class="nav-badge">{{ stats.media }}</span>
+            </div>
+        </nav>
+
+        <!-- Categories Section & Dynamic Item Counts on Sidebar Window -->
+        <div class="sidebar-section-title">Categories</div>
+        <nav class="sidebar-nav">
+            {% for cat in categories %}
+                <div class="nav-item {% if selected_category and selected_category.id == cat.id %}active{% endif %}" style="cursor: pointer;">
+                    <a href="{% url 'dashboard' %}?category={{ cat.id }}" class="nav-item-left" style="flex: 1; text-decoration: none; color: inherit;">
+                        <i class="fa-solid {{ cat.icon|default:'fa-folder' }}" style="color: {{ cat.color|default:'var(--accent-rose)' }};"></i>
+                        <span>{{ cat.name }}</span>
+                    </a>
+                    <div style="display: flex; align-items: center; gap: 0.3rem;">
+                        <span class="nav-badge" title="{{ cat.total_stored_items }} items across {{ cat.section_count }} sections">{{ cat.total_stored_items }} items</span>
+                        <button class="category-actions-btn" onclick="openEditCategoryModal('{{ cat.id }}', '{{ cat.name|escapejs }}', '{{ cat.icon|escapejs }}', '{{ cat.color|escapejs }}')" title="Edit Category">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <a href="{% url 'delete_category' cat.id %}" class="category-actions-btn" onclick="return confirm('Delete category {{ cat.name }}?');" title="Delete Category">
+                            <i class="fa-solid fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <div style="font-size: 0.82rem; color: var(--text-dim); padding: 0.5rem 0.5rem 1rem;">No categories yet. Click below to add one.</div>
+            {% endfor %}
+        </nav>
+
+        <div class="add-category-box">
+            <button class="add-category-btn" onclick="openModal('newCategoryModal')">
+                <i class="fa-solid fa-plus"></i> New Category
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Workspace Area displaying Section Cards -->
+    <main class="workspace-main">
+        <!-- Top Workspace Header -->
+        <header class="workspace-header">
+            <div class="workspace-title-group">
+                <h1>
+                    {% if selected_category %}
+                        <i class="fa-solid {{ selected_category.icon|default:'fa-folder' }}" style="color: {{ selected_category.color }};"></i>
+                        {{ selected_category.name }}
+                    {% else %}
+                        <i class="fa-solid fa-vault" style="color: var(--accent-rose);"></i>
+                        Study & Reference Sections
+                    {% endif %}
+                </h1>
+                <p>
+                    {% if selected_category %}
+                        Viewing study sections in {{ selected_category.name }} &bull; {{ sections.count }} Section{{ sections.count|pluralize }}
+                    {% else %}
+                        Organize WhatsApp study links, courses, platforms, and notes into dedicated Sections.
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="workspace-actions">
+                <!-- Search Form -->
+                <form method="GET" action="{% url 'dashboard' %}" class="search-form">
+                    {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category.id }}">{% endif %}
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" name="q" value="{{ search_query }}" placeholder="Search sections..." class="search-input">
+                </form>
+
+                <button class="btn btn-primary" onclick="openModal('addSectionModal')">
+                    <i class="fa-solid fa-folder-plus"></i> Add New Section
+                </button>
+            </div>
+        </header>
+
+        <!-- Section Cards Grid -->
+        <div class="content-grid">
+            {% for section in sections %}
+                <article class="item-card section-card">
+                    <div>
+                        <div class="card-top">
+                            <span class="type-pill pill-note" style="background: rgba(224, 93, 56, 0.12); color: var(--accent-rose); border-color: rgba(224, 93, 56, 0.25);">
+                                <i class="fa-solid {{ section.category.icon|default:'fa-folder' }}"></i>
+                                {{ section.category.name|default:"General Section" }}
+                            </span>
+
+                            <div class="card-menu-actions">
+                                <button class="action-icon-btn" onclick="openEditSectionModal('{{ section.id }}', '{{ section.title|escapejs }}', '{{ section.category.id|default:'' }}', '{{ section.description|default:''|escapejs }}')" title="Edit Section">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <a href="{% url 'delete_section' section.id %}" class="action-icon-btn" onclick="return confirm('Delete section {{ section.title }} and all items inside it?');" title="Delete Section">
+                                    <i class="fa-solid fa-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <h3 class="card-title" style="margin-top: 0.75rem; font-size: 1.25rem;">{{ section.title }}</h3>
+
+                        {% if section.description %}
+                            <p style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 0.5rem; line-height: 1.5;">
+                                {{ section.description|truncatewords:25 }}
+                            </p>
+                        {% else %}
+                            <p style="color: var(--text-dim); font-size: 0.82rem; margin-top: 0.5rem; italic;">No description provided.</p>
+                        {% endif %}
+                    </div>
+
+                    <div style="border-top: 1px solid var(--border-subtle); padding-top: 1rem; margin-top: 1rem; display: flex; align-items: center; justify-content: space-between;">
+                        <span style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600;">
+                            <i class="fa-solid fa-layer-group" style="color: var(--accent-amber);"></i> {{ section.item_count }} Resource{{ section.item_count|pluralize }}
+                        </span>
+
+                        <a href="{% url 'section_detail' section.id %}" class="btn btn-primary btn-sm">
+                            Open Section <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="empty-state">
+                    <div class="empty-icon"><i class="fa-solid fa-folder-open"></i></div>
+                    <h3>No Sections Created Yet</h3>
+                    <p style="color: var(--text-muted); max-width: 420px;">
+                        Create a section for your study group, course, or skill (e.g. "Python WhatsApp Group", "Machine Learning Notes").
+                    </p>
+                    <button class="btn btn-primary" onclick="openModal('addSectionModal')" style="margin-top: 0.5rem;">
+                        <i class="fa-solid fa-plus"></i> Add New Section
+                    </button>
+                </div>
+            {% endfor %}
+        </div>
+    </main>
+</div>
+
+<!-- ==========================================
+     MODALS FOR SECTION & CATEGORY CREATION
+     ========================================== -->
+
+<!-- Add New Section Modal (Simplified with Title, Category, Description) -->
+<div id="addSectionModal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-folder-plus" style="color: var(--accent-amber);"></i> Add New Section</h3>
+            <button class="modal-close-btn" onclick="closeModal('addSectionModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form method="POST" action="{% url 'add_section' %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Title</label>
+                    {{ section_form.title }}
+                </div>
+
+                <div class="form-group">
+                    <label>Description</label>
+                    {{ section_form.description }}
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('addSectionModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Section</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Section Modal -->
+<div id="editSectionModal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-pen" style="color: var(--accent-rose);"></i> Edit Section</h3>
+            <button class="modal-close-btn" onclick="closeModal('editSectionModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="editSectionForm" method="POST" action="">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" name="title" id="edit_sec_title" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Category</label>
+                    <select name="category" id="edit_sec_category" class="form-input">
+                        <option value="">Uncategorized / General</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" id="edit_sec_description" rows="3" class="form-input"></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('editSectionModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Section</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- New Category Modal -->
+<div id="newCategoryModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 450px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-folder-plus" style="color: var(--accent-rose);"></i> Create Category</h3>
+            <button class="modal-close-btn" onclick="closeModal('newCategoryModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form method="POST" action="{% url 'dashboard' %}">
+                {% csrf_token %}
+                <input type="hidden" name="create_category" value="1">
+                <div class="form-group">
+                    <label>Category Name</label>
+                    {{ cat_form.name }}
+                </div>
+                <div class="form-group">
+                    <label>Icon Class (e.g. fa-bookmark, fa-code, fa-laptop)</label>
+                    {{ cat_form.icon }}
+                </div>
+                <div class="form-group">
+                    <label>Color Accent</label>
+                    {{ cat_form.color }}
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('newCategoryModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Category Modal -->
+<div id="editCategoryModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 450px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-pen" style="color: var(--accent-rose);"></i> Edit Category</h3>
+            <button class="modal-close-btn" onclick="closeModal('editCategoryModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="editCategoryForm" method="POST" action="">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Category Name</label>
+                    <input type="text" name="name" id="edit_cat_name" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label>Icon</label>
+                    <input type="text" name="icon" id="edit_cat_icon" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>Color Accent</label>
+                    <input type="color" name="color" id="edit_cat_color" class="form-color-picker">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('editCategoryModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openModal(id) {
+        document.getElementById(id).classList.add('active');
+    }
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+    }
+
+    function openEditSectionModal(id, title, catId, description) {
+        const form = document.getElementById('editSectionForm');
+        form.action = "{% url 'edit_section' 0 %}".replace('/0/', '/' + id + '/');
+        document.getElementById('edit_sec_title').value = title;
+        document.getElementById('edit_sec_category').value = catId || "";
+        document.getElementById('edit_sec_description').value = description;
+        openModal('editSectionModal');
+    }
+
+    function openEditCategoryModal(id, name, icon, color) {
+        const form = document.getElementById('editCategoryForm');
+        form.action = "{% url 'update_category' 0 %}".replace('/0/', '/' + id + '/');
+        document.getElementById('edit_cat_name').value = name;
+        document.getElementById('edit_cat_icon').value = icon || "fa-folder";
+        document.getElementById('edit_cat_color').value = color || "#e05d38";
+        openModal('editCategoryModal');
+    }
+</script>
+{% endblock %}

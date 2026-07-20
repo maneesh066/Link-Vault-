@@ -1,0 +1,56 @@
+{% extends 'vault/base.html' %}
+
+{% block title %}{{ item.title }} - Shared Item{% endblock %}
+
+{% block content %}
+<div style="max-width: 650px; margin: 3rem auto;">
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); padding: 2.5rem; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+            <span class="type-pill pill-{{ item.item_type|lower }}"><i class="fa-solid fa-share-nodes"></i> Shared {{ item.get_item_type_display }}</span>
+            <span style="font-size: 0.8rem; color: var(--text-dim);">Shared via LinkVault</span>
+        </div>
+
+        <h1 style="font-size: 1.7rem; font-weight: 800; margin-bottom: 1rem;">{{ item.title }}</h1>
+
+        {% if item.item_type == 'NOTE' %}
+            <div class="note-card-body" style="font-size: 1rem; line-height: 1.6; max-height: none;">{{ item.text_content|default:item.description }}</div>
+        {% elif item.item_type == 'LINK' %}
+            <div class="link-preview-box" style="margin-top: 1rem;">
+                <div class="link-icon-circle"><i class="fa-solid fa-link"></i></div>
+                <div style="overflow: hidden; flex: 1;">
+                    <a href="{{ item.link_url }}" target="_blank" rel="noopener noreferrer" class="link-url-text" style="font-size: 1rem;">{{ item.link_url }}</a>
+                </div>
+            </div>
+            <div style="margin-top: 1.25rem;">
+                <a href="{{ item.link_url }}" target="_blank" class="btn btn-primary" style="width: 100%;">
+                    <i class="fa-solid fa-up-right-from-square"></i> Visit Link
+                </a>
+            </div>
+        {% elif item.item_type == 'IMAGE' %}
+            <div style="border-radius: var(--radius-md); overflow: hidden; margin-top: 1rem;">
+                {% if item.file %}
+                    <img src="{{ item.file.url }}" alt="{{ item.title }}" style="width: 100%; display: block;">
+                {% elif item.link_url %}
+                    <img src="{{ item.link_url }}" alt="{{ item.title }}" style="width: 100%; display: block;">
+                {% endif %}
+            </div>
+        {% elif item.item_type == 'VIDEO' %}
+            <div style="border-radius: var(--radius-md); overflow: hidden; margin-top: 1rem;">
+                {% if item.file %}
+                    <video controls style="width: 100%;">
+                        <source src="{{ item.file.url }}">
+                    </video>
+                {% elif item.link_url %}
+                    <a href="{{ item.link_url }}" target="_blank" class="btn btn-primary" style="width: 100%;">Watch Shared Video</a>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if item.description %}
+            <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 0.92rem;">
+                {{ item.description }}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

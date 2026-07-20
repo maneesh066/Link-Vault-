@@ -1,0 +1,84 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LinkVault - Bookmark & Notepad Workspace{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Workspace CSS Theme -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Top Bar Navigation -->
+    <header class="app-header">
+        <div class="nav-container">
+            <a href="{% url 'landing' %}" class="logo">
+                <div class="logo-badge"><i class="fa-solid fa-bookmark"></i></div>
+                <span>Link<span class="logo-highlight">Vault</span></span>
+            </a>
+            <div class="nav-right">
+                {% if user.is_authenticated %}
+                    <div class="nav-user">
+                        <div class="user-avatar">{{ user.email|slice:":1"|upper }}</div>
+                        <span>{{ user.email }}</span>
+                    </div>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-grid-2"></i> Workspace</a>
+                    <a href="{% url 'logout' %}" class="btn btn-ghost btn-sm" title="Log Out"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+                {% else %}
+                    <button class="btn btn-primary btn-sm" onclick="openAuthModal('login')">Get Started <i class="fa-solid fa-chevron-right"></i></button>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Global Messages Toast Bar -->
+    {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    <span class="alert-message">{{ message }}</span>
+                    <button class="alert-close" onclick="this.parentElement.remove()">&times;</button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div class="footer-container">
+            <a href="{% url 'landing' %}" class="logo">
+                <div class="logo-badge"><i class="fa-solid fa-bookmark"></i></div>
+                <span>Link<span class="logo-highlight">Vault</span></span>
+            </a>
+            <div class="footer-copy">
+                &copy; 2026 LinkVault Workspace. Store & Organize Bookmarks, Notes, Images & Media cleanly.
+            </div>
+        </div>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+    <script>
+        // Auto dismiss alert notifications after 5 seconds
+        setTimeout(() => {
+            document.querySelectorAll('.alert').forEach(alert => {
+                alert.style.opacity = '0';
+                alert.style.transform = 'translateX(20px)';
+                alert.style.transition = 'all 0.4s ease';
+                setTimeout(() => alert.remove(), 400);
+            });
+        }, 5000);
+    </script>
+</body>
+</html>

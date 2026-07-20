@@ -1,0 +1,251 @@
+{% extends 'vault/base.html' %}
+{% load static %}
+
+{% block title %}LinkVault - Bookmark & Notepad Workspace{% endblock %}
+
+{% block content %}
+<section class="landing-hero">
+    <div class="hero-tag">
+        <i class="fa-solid fa-sparkles"></i> Personal Knowledge & Bookmark Hub
+    </div>
+    <h1 class="hero-headline">
+        All your Bookmarks, Text Notes & Media in One <span style="background: linear-gradient(135deg, var(--accent-rose), var(--accent-amber)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Beautiful Vault</span>
+    </h1>
+    <p class="hero-subheadline">
+        Organize WhatsApp study links, courses, notes, and media directly into custom sections. Fast, private, and beautifully styled.
+    </p>
+
+    <div style="display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+        <button onclick="openAuthModal('login')" class="btn btn-primary btn-large" style="padding: 0.9rem 2.8rem; font-size: 1.15rem;">
+            Get Started <i class="fa-solid fa-arrow-right"></i>
+        </button>
+    </div>
+</section>
+
+<!-- Features Preview Section -->
+<section style="margin-top: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 2rem;">
+        <div style="width: 45px; height: 45px; border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.12); color: var(--accent-emerald); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-bookmark"></i>
+        </div>
+        <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">Smart Bookmarks</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Save web links with instant domain badges, descriptions, and one-click launch capabilities.</p>
+    </div>
+
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 2rem;">
+        <div style="width: 45px; height: 45px; border-radius: var(--radius-md); background: rgba(245, 158, 11, 0.12); color: var(--accent-amber); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-note-sticky"></i>
+        </div>
+        <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">Notepad Entries</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Write quick ideas, code snippets, or long notepad entries right beside your references.</p>
+    </div>
+
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 2rem;">
+        <div style="width: 45px; height: 45px; border-radius: var(--radius-md); background: rgba(224, 93, 56, 0.12); color: var(--accent-rose); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-folder-tree"></i>
+        </div>
+        <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">Study Sections</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Organize WhatsApp links, courses, platforms, and sub-categories seamlessly.</p>
+    </div>
+</section>
+
+<!-- ==========================================
+     AUTHENTICATION POPUP MODAL (SIGN IN / SIGN UP)
+     ========================================== -->
+<div id="authModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 440px;">
+        <div class="modal-header">
+            <h3 id="authModalTitle"><i class="fa-solid fa-lock" style="color: var(--accent-rose);"></i> Sign In</h3>
+            <button class="modal-close-btn" onclick="closeAuthModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <!-- Sign In Form (Login) -->
+            <div id="loginFormContainer">
+                <form method="POST" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" name="username" class="form-input" placeholder="you@example.com" required autofocus>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="id_login_modal_password" name="password" class="form-input" placeholder="Enter password" required>
+                            <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('id_login_modal_password', this)" title="Show/Hide Password">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem; margin-top: 0.5rem;">
+                        Sign In <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+                <div style="text-align: center; margin-top: 1.5rem; border-top: 1px solid var(--border-subtle); padding-top: 1.25rem; font-size: 0.88rem; color: var(--text-muted);">
+                    Don't have an account? <button type="button" onclick="switchAuthTab('signup')" style="background: none; border: none; color: var(--accent-amber); font-weight: 700; cursor: pointer;">Create one free</button>
+                </div>
+            </div>
+
+            <!-- Create Account Form (Sign Up) -->
+            <div id="signupFormContainer" style="display: none;">
+                <form method="POST" action="{% url 'signup' %}" id="modalSignupForm">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        {{ signup_form.email }}
+                        {% if signup_form.email.errors %}
+                            <div style="color: var(--accent-error); font-size: 0.8rem; margin-top: 0.2rem;">{{ signup_form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <div class="password-input-wrapper">
+                            {{ signup_form.password }}
+                            <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('id_signup_password', this)" title="Show/Hide Password">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                        {% if signup_form.password.errors %}
+                            <div style="color: var(--accent-error); font-size: 0.8rem; margin-top: 0.2rem;">{{ signup_form.password.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm Password</label>
+                        <div class="password-input-wrapper">
+                            {{ signup_form.confirm_password }}
+                            <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('id_signup_confirm_password', this)" title="Show/Hide Password">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                        <div id="modal_signup_password_match_msg" class="password-match-error" style="display: none;"></div>
+                        {% if signup_form.confirm_password.errors %}
+                            <div style="color: var(--accent-error); font-size: 0.8rem; margin-top: 0.2rem;">{{ signup_form.confirm_password.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem; margin-top: 0.5rem;">
+                        Create Account <i class="fa-solid fa-user-plus"></i>
+                    </button>
+                </form>
+                <div style="text-align: center; margin-top: 1.5rem; border-top: 1px solid var(--border-subtle); padding-top: 1.25rem; font-size: 0.88rem; color: var(--text-muted);">
+                    Already have an account? <button type="button" onclick="switchAuthTab('login')" style="background: none; border: none; color: var(--accent-amber); font-weight: 700; cursor: pointer;">Sign in here</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function togglePasswordVisibility(inputId, btnEl) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        const icon = btnEl.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            if (icon) icon.className = 'fa-solid fa-eye-slash';
+        } else {
+            input.type = 'password';
+            if (icon) icon.className = 'fa-solid fa-eye';
+        }
+    }
+
+    function openAuthModal(tab) {
+        switchAuthTab(tab || 'login');
+        document.getElementById('authModal').classList.add('active');
+    }
+
+    function closeAuthModal() {
+        document.getElementById('authModal').classList.remove('active');
+    }
+
+    function switchAuthTab(tab) {
+        const loginContainer = document.getElementById('loginFormContainer');
+        const signupContainer = document.getElementById('signupFormContainer');
+        const titleEl = document.getElementById('authModalTitle');
+
+        if (tab === 'signup') {
+            loginContainer.style.display = 'none';
+            signupContainer.style.display = 'block';
+            titleEl.innerHTML = '<i class="fa-solid fa-user-plus" style="color: var(--accent-rose);"></i> Create Account';
+        } else {
+            signupContainer.style.display = 'none';
+            loginContainer.style.display = 'block';
+            titleEl.innerHTML = '<i class="fa-solid fa-lock" style="color: var(--accent-rose);"></i> Sign In';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const passInput = document.getElementById('id_signup_password');
+        const confirmInput = document.getElementById('id_signup_confirm_password');
+        const msgDiv = document.getElementById('modal_signup_password_match_msg');
+        const form = document.getElementById('modalSignupForm');
+
+        if (passInput && confirmInput && msgDiv) {
+            function validateMatch() {
+                const pass = passInput.value;
+                const confirm = confirmInput.value;
+
+                if (!pass && !confirm) {
+                    msgDiv.style.display = 'none';
+                    return true;
+                }
+
+                if (pass.length > 0 && pass.length < 6) {
+                    msgDiv.style.display = 'flex';
+                    msgDiv.style.color = 'var(--accent-amber)';
+                    msgDiv.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Password must be at least 6 characters.';
+                    return false;
+                }
+
+                if (confirm.length > 0) {
+                    if (pass !== confirm) {
+                        msgDiv.style.display = 'flex';
+                        msgDiv.style.color = 'var(--accent-error)';
+                        msgDiv.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Passwords do not match!';
+                        return false;
+                    } else {
+                        msgDiv.style.display = 'flex';
+                        msgDiv.style.color = 'var(--accent-emerald)';
+                        msgDiv.innerHTML = '<i class="fa-solid fa-circle-check"></i> Passwords match!';
+                        return true;
+                    }
+                } else {
+                    msgDiv.style.display = 'none';
+                    return pass.length >= 6;
+                }
+            }
+
+            passInput.addEventListener('input', validateMatch);
+            confirmInput.addEventListener('input', validateMatch);
+
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    const pass = passInput.value;
+                    const confirm = confirmInput.value;
+                    if (pass !== confirm) {
+                        e.preventDefault();
+                        msgDiv.style.display = 'flex';
+                        msgDiv.style.color = 'var(--accent-error)';
+                        msgDiv.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Passwords do not match! Please verify both passwords.';
+                        confirmInput.focus();
+                        return false;
+                    }
+                    if (pass.length < 6) {
+                        e.preventDefault();
+                        msgDiv.style.display = 'flex';
+                        msgDiv.style.color = 'var(--accent-error)';
+                        msgDiv.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Password must be at least 6 characters!';
+                        passInput.focus();
+                        return false;
+                    }
+                });
+            }
+        }
+
+        {% if open_signup_modal %}
+            openAuthModal('signup');
+        {% endif %}
+    });
+</script>
+{% endblock %}

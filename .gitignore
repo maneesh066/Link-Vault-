@@ -1,0 +1,15 @@
+# Python / Django gitignore
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+.venv/
+env/
+venv/
+ENV/
+*.sqlite3
+db.sqlite3
+media/
+.env
+.DS_Store
+*.log
